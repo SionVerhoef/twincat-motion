@@ -34,8 +34,9 @@ tools than the skill arm; the next one runs with equal tools. Details:
 - `references/`: triage for an axis that won't enable or move, the axis lifecycle and
   `Tc2_MC2` behaviour, axis parameters with worked scaling and reference-velocity examples,
   all six homing options, gearing, camming, superimposed moves and touch-probe registration,
-  gantries, modulo axes, encoders and backlash, run-time parameter writes, how to propose configuration changes, the safety boundary and hand-offs, and a pointer page
-  for what is out of scope (MC3, NCI/CNC, XTS, XPlanar, kinematics, the Advanced Motion Pack).
+  gantries, modulo axes, encoders and backlash, run-time parameter writes, tuning the NC
+  position loop, how to propose configuration changes, the safety boundary and hand-offs, and
+  a pointer page for what is out of scope (MC3, NCI/CNC, XTS, XPlanar, kinematics, the Advanced Motion Pack).
 - `scripts/nc_error.py` and `scripts/axis_xti.py`: the tools below.
 - `templates/`: `FB_Axis`, an axis wrapper, and two homing blocks (`FB_HomePlc`, PLC-based;
   `FB_HomeNc`, `MC_Home`), as TwinCAT 3 files. Status in `templates/README.md`.

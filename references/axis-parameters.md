@@ -237,8 +237,8 @@ limits mean little until it is.
   Too high: overshoot and oscillation.
 - **Ka** (acceleration pre-control) removes the lag that follows the set acceleration. The
   velocity pre-control weighting stays at 1.0.
-- Tn, Tv, Td, dead band and backlash compensation exist for special cases. Change them one
-  at a time, with a recording before and after.
+- Tn, Tv, Td and dead band exist for special cases. Change them one at a time, with a
+  recording before and after. Backlash is not a controller setting: `modulo-encoders.md`.
 - None of this applies on a CSP axis (first section); there the levers are the drive's own
   tuning and velocity feed-forward through 0x60B1.
 

@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+- `nc_error.py` explains 14 ADS return codes that a `Tc2_MC2` block can report instead of an
+  NC code (0x0006, 0x0007, 0x0701-0x0710, 0x0724, 0x0745), each in NC terms with what to
+  check; any other code in the ADS ranges gets its family and the InfoSys page, never a
+  neighbour's meaning. Bare digits outside the NC range resolve to whichever reading is an
+  ADS code (`0745` hex, `1861` decimal); `10#` forces decimal, and two-digit inputs that are
+  an ADS code both ways are refused as ambiguous. `1798` now reads as ADS 0x0706.
+- New `references/tuning.md`: tuning the NC position loop on a velocity-interface axis
+  (standstill offset, Kv in small steps, a reference velocity check from the lag, Ka from the
+  lag while accelerating), what to record at each step and how to read the lag's shape, with
+  lag monitoring kept on throughout; on a CSP axis it names the levers instead (the drive's
+  own tuning, velocity feed-forward through 0x60B1). Built from the documentation; not run on
+  a real drive.
+- New references `gantry.md` (two NC axes coupled 1:1 with `MC_GearIn`: slave protection,
+  homing both sides, skew, a fault on one side), `modulo-encoders.md` (modulo factor and
+  tolerance window, `MC_MoveModulo` directions, encoder reference systems, two encoders and
+  `MC_SelectControlLoop`, backlash) and `runtime-parameters.md` (`MC_ReadParameter` /
+  `MC_WriteParameter` and the persistent variants, how long each kind of write lasts). Built
+  from the documentation; not run on an axis.
+- Field test: D5's final re-home searches at 50 mm/s and restores the 5 mm/s default, so
+  `sRun := 'D5'` on its own no longer hits `FB_HomePlc`'s 60 s search timeout when the axis
+  starts far above the switch. Not yet run on a target.
+- Evals: `xti-diff-review` and `coupling-gearout-runs-on` retired; both were right in every
+  answer of both arms on Opus and Haiku.
+
 - `nc_error.py` names the library behind each sub-range of the NC-PLC family (0x4Bxx), as
   InfoSys splits it: 0x4B10-0x4B2F is NCI context, not a Tc2_MC2 block code, so an unknown
   code there no longer reads as one from a Tc2_MC2 block.

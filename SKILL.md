@@ -50,10 +50,12 @@ Both scripts need only Python 3.8+ (`py -3` on Windows).
 ```bash
 python3 scripts/nc_error.py 0x4550          # hex as InfoSys prints it; also 16#4550
 python3 scripts/nc_error.py 17744 4357      # decimal ErrorID from a watch; bare 4 digits = hex
+python3 scripts/nc_error.py 0x0745          # an ADS return code an MC_ block reported
 python3 scripts/nc_error.py --list          # the curated codes
 ```
 
-Run it for every NC error code instead of answering from memory: neighbouring codes
+Run it for every NC error code, and for an `ErrorID` below 0x4000 (an ADS return code),
+instead of answering from memory: neighbouring codes
 (0x4357 / 0x4358, 0x4223 / 0x4225) mean different things. A code outside the curated table
 gets its family, what part of the family it falls in, and the InfoSys page. Say that the
 meaning was not looked up; never borrow a nearby code's meaning. 0x81xx is MC3, which this
@@ -95,8 +97,12 @@ Load a reference when the task reaches it, not all of them up front.
 | Axis won't enable, `MC_Power.Status` stays FALSE, won't move, faults, moves wrong | `references/triage.md` first |
 | Order of commands, axis states, `MC_Stop` vs `MC_Halt`, `ST_AxisStatus`, buffer modes, `CommandAborted`, error kinds, `MC_Jog` modes; disabling a moving axis, holding brakes, vertical axes | `references/axis-lifecycle.md` |
 | Scaling, reference velocity, CSP vs velocity mode, lag / target / soft-limit monitoring, Kv | `references/axis-parameters.md` |
+| Tuning a velocity-interface axis (Kv, Ka, reference velocity check, what to record); the CSP levers (drive tuning, 0x60B1) | `references/tuning.md` |
+| Modulo axes and `MC_MoveModulo`, encoder reference systems, two encoders, backlash | `references/modulo-encoders.md` |
+| `MC_ReadParameter` / `MC_WriteParameter`, persistent writes, `MC_AxisParameter` | `references/runtime-parameters.md` |
 | Homing: PLC-based, `MC_Home`, step homing, touch probe, drive-based, absolute encoders and retain data | `references/homing.md` |
 | Gearing, cam plates, flying saw, phasing, `MC_MoveSuperImposed`, touch-probe registration, external set points; a slave in protected mode | `references/coupling.md` |
+| Gantry: two motors on one axis, skew, homing both sides, a fault on one side | `references/gantry.md` |
 | Writing PLC code for an axis: a wrapper FB, PLC-based or `MC_Home` homing | `templates/README.md`, then the template |
 | Proposing a configuration change; Automation Interface | `references/config-changes.md` |
 | STO, safe stop, E-stop, SIL/PL; which sibling skill owns what | `references/boundaries.md` |
