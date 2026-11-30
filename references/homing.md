@@ -148,7 +148,8 @@ Points that trip people up:
   passed to the block, or an encoder whose zero pulse is not wired or not latched.
 - The encoder's *Reference Mode* offers other sequences besides the default (for example a
   latch from the drive or terminal); which ones appear depends on the encoder type.
-- Decouple a slave axis before homing it.
+- Decouple a slave axis before homing it. A gantry homes each side as the master in turn:
+  `gantry.md`.
 
 Template: `templates/FB_HomeNc.TcPOU` wraps `MC_Home` with the cam input, the faked cam for a
 sync-pulse-only axis, and a run timeout.
@@ -246,4 +247,5 @@ controller.
   referenced again. `FB_Axis.MoveAbsolute` does that (`templates/README.md`).
 
 Encoder reference system (incremental or absolute, and its overflow handling) is an encoder
-parameter; read it with `axis_xti.py show`.
+parameter; read it with `axis_xti.py show`. What each mode does at start-up:
+`modulo-encoders.md`.

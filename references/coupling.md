@@ -13,6 +13,7 @@ plates. MC3 couplings use the same block names and behave differently: `out-of-s
 | Shift a running axis or slave by a distance without stopping it | `MC_MoveSuperImposed`, or `MC_PhasingRelative` / `MC_PhasingAbsolute` on a slave |
 | Correct to a printed mark or product edge | `MC_TouchProbe` + one of the corrections above |
 | The PLC computes the profile itself every cycle | `MC_ExtSetPointGenEnable` + `MC_ExtSetPointGenFeed` |
+| Two motors on one mechanical axis (gantry) | `MC_GearIn` 1:1: `gantry.md` |
 
 "(sim, 4024.55)" (defined in `SKILL.md`, Status) here also covers `Tc2_MC2_Camming` 3.4.0.
 It shows what that setup did, not what every drive does.

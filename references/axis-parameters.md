@@ -140,7 +140,8 @@ per motor revolution)`, where the gear ratio is motor turns per load turn.
 2^17 = 131,072 increments per revolution.
 
 - numerator = 360, denominator = 50 × 131,072 = 6,553,600
-- set the modulo factor to 360 and use `MC_MoveModulo` for positions within a turn.
+- set the modulo factor to 360 and use `MC_MoveModulo` for positions within a turn
+  (`modulo-encoders.md`).
 
 **Example 3: a third-party CoE drive that scales itself.** Some drives can be set to report
 position in their own user units (gear and feed objects in the drive). Then the NC factor is

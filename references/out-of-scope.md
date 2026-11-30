@@ -43,7 +43,9 @@ buffer modes; buffered PTP moves on separate axes are not a path.
 tracks, collision avoidance and motion. Single-axis PTP advice on a mover is wrong.
 
 **Kinematics and the Advanced Motion Pack.** Separately licensed products with their own
-configuration and blocks.
+configuration and blocks. A gantry built as two NC axes coupled 1:1 with `MC_GearIn` is in
+scope (`gantry.md`); a Cartesian portal run through a kinematic transformation, and CNC
+gantry axes (TF5200), are not.
 
 **`Tc3_DriveMotionControl`.** Uses block names such as `MC_Home` and `MC_HomingMode` with a
 different meaning: its homing enum has values that `Tc2_MC2` does not (for example a block
