@@ -1269,6 +1269,9 @@ ELSIF nStep >= 2000 AND nStep < 3000 THEN
         END_IF
     2520:
         IF tonStep.ET >= T#100MS AND (PRG_AxisExample.fbAxis.bDone OR PRG_AxisExample.fbAxis.bError) THEN
+            // 50 mm/s, not 5: D5 alone may start far above the switch, and 5 mm/s
+            // covers only 300 mm in the 60 s step timeout. Read on this edge.
+            PRG_AxisExample.stHomePlc.fSearchVelocity := 50.0;
             PRG_AxisExample.bHomeCmd := TRUE;          // home again for later checks
             nStep := 2521;
         END_IF
@@ -1276,6 +1279,7 @@ ELSIF nStep >= 2000 AND nStep < 3000 THEN
         tStepMax := T#300S;
         IF PRG_AxisExample.fbHomePlc.bDone OR PRG_AxisExample.fbHomePlc.bError THEN
             PRG_AxisExample.bHomeCmd := FALSE;
+            PRG_AxisExample.stHomePlc.fSearchVelocity := 5.0;
             fbLog(sText := 're-homed: bHomed', nFmt := cBool, bVal := PRG_AxisExample.bHomed);
             bCheckDone := TRUE;
         END_IF
@@ -1909,6 +1913,7 @@ IF bDefaults THEN
     PRG_FieldTest.fSlaveScaling := 1.0;                                         // CAM
     PRG_AxisExample.stHomePlc.bMarkNcHomed := FALSE;
     PRG_AxisExample.stHomePlc.tStepTimeout := T#60S;
+    PRG_AxisExample.stHomePlc.fSearchVelocity := 5.0;
     PRG_AxisExample.fSwitchPos := -50.0;
     PRG_AxisExample.cUseNcHoming := FALSE;
     PRG_AxisExample.bCamNc := FALSE;
