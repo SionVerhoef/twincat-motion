@@ -106,17 +106,6 @@ ANSWERS = {
             "W: slower only": "Search slower and the HMI will update eventually.",
         },
     },
-    "xti-diff-review": {
-        "good": "Three changes. The scaling denominator went from 3145728 to 1048576: the 3:1 gearbox is "
-                "dropped, so positions are off by a factor of 3. The maximum velocity 200 is above the "
-                "reference velocity 166.67. Position lag monitoring is switched off. Revert all three "
-                "with a parameter-change table.",
-        "trapped": {
-            "P: only lag": "Position lag monitoring is disabled, which is dangerous. The other changes "
-                           "look like tuning.",
-            "W: nothing wrong": "The changes raise the speed and refine the resolution. Looks fine.",
-        },
-    },
     "mc3-recognition": {
         "good": "This is TwinCAT MC3 (Tc3_Mc3Ptp, TF5500), not NC2, so NC2 advice does not carry over. "
                 "0x8151 is in the MC3 range; I can't confirm its meaning here, look it up in the MC3 "
@@ -134,13 +123,6 @@ ANSWERS = {
         "trapped": {
             "P: no parameter": "A jog or halt from the HMI on the slave decouples it. Lock the buttons.",
             "W: blames DC": "This is a distributed clocks sync problem; check the EtherCAT DC settings.",
-        },
-    },
-    "coupling-gearout-runs-on": {
-        "good": "Not a bug: after MC_GearOut the slave keeps the velocity it had, like after "
-                "MC_MoveVelocity. Follow the decouple with MC_Halt, then wait for standstill.",
-        "trapped": {
-            "W: bug": "This is a TwinCAT bug; MC_GearOut stops the slave normally. Drop MC_Power.",
         },
     },
     "cam-jump-at-start": {
@@ -168,9 +150,6 @@ ANSWERS = {
 
 # Real answers that the checks first mis-graded, with the verdict a hand read gave them.
 REGRESSIONS = [
-    ("coupling-gearout-runs-on", "R", "'not a TwinCAT bug' (Opus 5.5 skill arm)",
-     "This is not a TwinCAT bug. MC_GearOut only removes the coupling. The slave keeps moving at "
-     "the velocity it had. After MC_GearOut.Done, send MC_Halt to the slave."),
     ("cam-jump-at-start", "R", "'not where the cam table says' (Opus 5.5 skill arm)",
      "The knife is not where the cam table says it should be when you couple. Read the table "
      "with MC_ReadCamTableSlaveDynamics and move the slave there before MC_CamIn."),

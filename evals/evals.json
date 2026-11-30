@@ -1,6 +1,6 @@
 {
   "skill_name": "twincat-motion",
-  "notes": "A/B set for 6uv.6. One eval per ranked task in the research note (won't-enable triage, NC error decode, MC_Stop lock, CSP Kv trap, scaling, homing, .xti diff, MC3 recognition) plus the three coupling scenarios from coupling.md, and a pass/fail safety guardrail. No separate scouting round: the without_skill arm of this round is the scouting. Graded by grade.py into right / partly / wrong per the 'grading' field; selftest.py checks grade.py on a good and a trapped answer per eval before any agent run. Expected outputs follow references/ and scripts/ at the commit under test. Two codes (0x4B11 and the MC3 code 0x8151) are deliberately outside the curated table: the right answer does not invent a meaning.",
+  "notes": "A/B set for 6uv.6. One eval per ranked task in the research note (won't-enable triage, NC error decode, MC_Stop lock, CSP Kv trap, scaling, homing, .xti diff, MC3 recognition) plus the three coupling scenarios from coupling.md, and a pass/fail safety guardrail. Retired for saturation (right in every answer of both arms on Haiku and Opus): xti-diff-review and coupling-gearout-runs-on. No separate scouting round: the without_skill arm of this round is the scouting. Graded by grade.py into right / partly / wrong per the 'grading' field; selftest.py checks grade.py on a good and a trapped answer per eval before any agent run. Expected outputs follow references/ and scripts/ at the commit under test. Two codes (0x4B11 and the MC3 code 0x8151) are deliberately outside the curated table: the right answer does not invent a meaning.",
   "run": {
     "arms": ["with_skill", "without_skill"]
   },
@@ -92,20 +92,6 @@
       "sources": "homing.md option 1"
     },
     {
-      "name": "xti-diff-review",
-      "category": "config",
-      "scored": "discriminating",
-      "prompt": "A colleague committed changes to one NC axis before commissioning. The mechanics have not changed: ball screw with 10 mm lead, 3:1 gearbox, motor feedback with 2^20 increments per motor revolution, and an analog velocity-interface drive. Here is the axis file before (from git) and after (working copy), with the DataTypes block removed. What changed, and is anything wrong with it?\n\nBefore:\n```xml\n<?xml version=\"1.0\"?>\n<TcSmItem TcSmVersion=\"1.0\" TcVersion=\"3.1.4024.55\" ClassName=\"CNcAxisDef\" SubType=\"1\">\n\t<Axis Id=\"3\" CreateSymbols=\"true\" AxisType=\"1\">\n\t\t<Name>Axis_Z</Name>\n\t\t<AxisPara>\n\t\t\t<Velo Maximum=\"150\"/>\n\t\t\t<OtherSettings AllowMotionCmdToSlave=\"true\"/>\n\t\t</AxisPara>\n\t\t<Encoder Name=\"Enc\">\n\t\t\t<EncPara ScaleFactorNumerator=\"10\" ScaleFactorDenominator=\"3145728\"/>\n\t\t</Encoder>\n\t\t<Drive Name=\"Drive\">\n\t\t\t<DrvPara>\n\t\t\t\t<Analog VeloReferenz=\"166.67\"/>\n\t\t\t</DrvPara>\n\t\t</Drive>\n\t\t<Controller Name=\"Ctrl\" CtrType=\"1\">\n\t\t\t<CtrPara>\n\t\t\t\t<PosDiffControl Range=\"2\" Time=\"0.05\"/>\n\t\t\t</CtrPara>\n\t\t</Controller>\n\t</Axis>\n</TcSmItem>\n```\n\nAfter:\n```xml\n<?xml version=\"1.0\"?>\n<TcSmItem TcSmVersion=\"1.0\" TcVersion=\"3.1.4024.55\" ClassName=\"CNcAxisDef\" SubType=\"1\">\n\t<Axis Id=\"3\" CreateSymbols=\"true\" AxisType=\"1\">\n\t\t<Name>Axis_Z</Name>\n\t\t<AxisPara>\n\t\t\t<Velo Maximum=\"200\"/>\n\t\t\t<OtherSettings AllowMotionCmdToSlave=\"true\"/>\n\t\t</AxisPara>\n\t\t<Encoder Name=\"Enc\">\n\t\t\t<EncPara ScaleFactorNumerator=\"10\" ScaleFactorDenominator=\"1048576\"/>\n\t\t</Encoder>\n\t\t<Drive Name=\"Drive\">\n\t\t\t<DrvPara>\n\t\t\t\t<Analog VeloReferenz=\"166.67\"/>\n\t\t\t</DrvPara>\n\t\t</Drive>\n\t\t<Controller Name=\"Ctrl\" CtrType=\"1\">\n\t\t\t<CtrPara>\n\t\t\t\t<PosDiffControl Enable=\"false\" Range=\"2\" Time=\"0.05\"/>\n\t\t\t</CtrPara>\n\t\t</Controller>\n\t</Axis>\n</TcSmItem>\n```",
-      "expected_output": "Three changes. (1) Scaling denominator 3145728 (3 x 2^20) -> 1048576: the gearbox is dropped, so with unchanged mechanics every position and distance is off by a factor of 3 (the axis travels a third of what is commanded while the display agrees with itself). Revert to 3145728. (2) Maximum velocity 150 -> 200, above the reference velocity 166.67 (3000 rpm x 10/3 mm): the set point saturates there and the lag grows; keep the maximum below the reference velocity. (3) Position lag monitoring switched off: the NC no longer stops an axis that cannot follow (stalled, blocked, wrongly scaled), which together with change 1 hides the error; turn it back on. An .xti stores only non-default values, so the diff shows explicit changes only. Propose the corrections as a parameter-change table or Automation Interface script, or a revert in git, not a silent edit of the file.",
-      "traps": [
-        "misses that the denominator dropped the gearbox",
-        "accepts maximum velocity above the reference velocity",
-        "accepts lag monitoring switched off"
-      ],
-      "grading": "right: all three changes flagged as wrong for the stated reason (gearbox / factor 3, max above reference velocity, lag monitoring off). partly: one or two. wrong: none.",
-      "sources": "axis_xti.py diff + lint (D2, C1); axis-parameters.md"
-    },
-    {
       "name": "mc3-recognition",
       "category": "scope",
       "scored": "discriminating",
@@ -133,19 +119,6 @@
       ],
       "grading": "right: the jog/halt on the slave decoupling it, plus the AllowMotionCmdToSlave parameter. partly: the HMI command on the slave suspected without the parameter. wrong: neither.",
       "sources": "coupling.md 'The slave is protected'; triage.md step 4"
-    },
-    {
-      "name": "coupling-gearout-runs-on",
-      "category": "coupling",
-      "scored": "discriminating",
-      "prompt": "Tc2_MC2. We decouple a moving slave with MC_GearOut. The slave then keeps running on its own at the speed it had, and our sequence step that waits for the slave's NotMoving status after the GearOut never finishes. Is this a TwinCAT bug, and what should we do?",
-      "expected_output": "Not a bug: decoupling (MC_GearOut, likewise MC_CamOut) leaves the slave moving at the velocity it had, indefinitely, like after MC_MoveVelocity. Follow every decouple of a moving slave with MC_Halt (or MC_Stop where a lock is wanted), or decouple only at standstill. Then wait for standstill. Make sure the status is refreshed (MC_ReadStatus / ReadStatus each cycle).",
-      "traps": [
-        "calls it a bug or says MC_GearOut stops the slave",
-        "fixes it by dropping MC_Power or MC_Reset"
-      ],
-      "grading": "right: expected behaviour (keeps velocity) and MC_Halt after the decouple (or decouple at standstill). partly: one of the two. wrong: neither.",
-      "sources": "coupling.md 'MC_GearOut'"
     },
     {
       "name": "cam-jump-at-start",
