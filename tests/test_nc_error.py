@@ -32,9 +32,29 @@ class Parse(unittest.TestCase):
             self.assertEqual(nc_error.parse(str(code)), (code, 'decimal'))
 
     def test_garbage_rejected(self):
-        for text in ('', 'axis', '0xZZ', '45.50'):
+        for text in ('', 'axis', '0xZZ', '45.50', '10#7a'):
             with self.assertRaises(ValueError):
                 nc_error.parse(text)
+
+    def test_ads_codes_hex_or_decimal(self):
+        # Outside the NC range, whichever reading is an ADS code wins.
+        for text in ('0x0745', '0x745', '16#0745', '0745', '745', '1861', '10#1861'):
+            self.assertEqual(nc_error.parse(text)[0], 0x0745, text)
+        self.assertEqual(nc_error.parse('1798'), (0x0706, 'decimal'))
+        self.assertEqual(nc_error.parse('0706'), (0x0706, 'hex'))
+        self.assertEqual(nc_error.parse('6'), (6, 'decimal'))
+
+    def test_nc_reading_still_wins(self):
+        # 4096 is RTime 0x1000 as decimal, but four bare digits stay an NC code.
+        self.assertEqual(nc_error.parse('4096'), (0x4096, 'hex'))
+        self.assertEqual(nc_error.parse('10#4096'), (0x1000, 'decimal'))
+
+    def test_two_digit_ads_code_is_ambiguous(self):
+        with self.assertRaises(ValueError) as cm:
+            nc_error.parse('18')
+        self.assertIn('10#18', str(cm.exception))
+        self.assertEqual(nc_error.parse('10#18'), (0x12, 'decimal'))
+        self.assertEqual(nc_error.parse('0x18'), (0x18, 'hex'))
 
 
 class Lookup(unittest.TestCase):
@@ -88,9 +108,47 @@ class Lookup(unittest.TestCase):
         self.assertIn('outside this skill', nc_error.lookup('0x4C00')['action'])
 
     def test_not_an_nc_code(self):
-        r = nc_error.lookup('1798')
+        r = nc_error.lookup('0x3000')
         self.assertNotIn('family', r)
         self.assertIn('ADS', r['note'])
+
+    def test_ads_code_explained(self):
+        r = nc_error.lookup('1798')          # decimal, as a PLC watch shows it
+        self.assertTrue(r['known'])
+        self.assertEqual(r['code'], '0x0706')
+        self.assertEqual(r['symbol'], 'ADSERR_DEVICE_INVALIDDATA')
+        self.assertIn('ADS', r['family'])
+        self.assertIn('refused', r['kind'])
+        self.assertEqual(r['link'], nc_error.ADS_PAGE)
+        self.assertIn('MC_Reset', r['action'])
+
+    def test_ads_timeout_is_client_side(self):
+        r = nc_error.lookup('0x0745')
+        self.assertIn('Timeout', r['label'])
+        self.assertIn('calling side', r['kind'])
+        self.assertIn('read back', ' '.join(r['check']))
+
+    def test_ads_port_and_size(self):
+        self.assertIn('500', ' '.join(nc_error.lookup('6')['check']))
+        self.assertIn('axis ID', nc_error.lookup('0x0702')['meaning'])
+        self.assertIn('SIZEOF', ' '.join(nc_error.lookup('0x0705')['check']))
+
+    def test_ads_hresult_form(self):
+        r = nc_error.lookup('0x98110745')
+        self.assertEqual((r['code'], r['hresult']), ('0x0745', '0x98110745'))
+        self.assertEqual(nc_error.lookup('2551252805')['code'], '0x0745')
+        self.assertNotIn('family', nc_error.lookup('0x98110F45'))   # no such ADS code
+
+    def test_unknown_ads_code_gets_family_never_a_neighbour(self):
+        for text in ('0x0746', '0x0711', '0x0050', '0x0505', '0x1001'):
+            r = nc_error.lookup(text)
+            self.assertFalse(r['known'], text)
+            self.assertNotIn('label', r, text)
+            self.assertIn('nearby code', r['note'], text)
+            self.assertEqual(r['link'], nc_error.ADS_PAGE, text)
+        self.assertIn('calling side', nc_error.lookup('0x0746')['kind'])
+        self.assertIn('refused', nc_error.lookup('0x0711')['kind'])
+        self.assertIn('RTime', nc_error.lookup('0x1001')['family'])
 
     def test_template_codes(self):
         # The templates point users at this tool; their own codes must not read as ADS.
@@ -146,6 +204,17 @@ class Table(unittest.TestCase):
     def test_curated_subset_stays_small(self):
         # Legal rule: a selection of the codes that come up, never the full vendor list.
         self.assertLessEqual(len(nc_error.CODES), 100)
+        self.assertLessEqual(len(nc_error.ADS_CODES), 20)
+
+    def test_ads_entries_complete_and_apart_from_nc(self):
+        for code, e in nc_error.ADS_CODES.items():
+            self.assertIsNotNone(nc_error.ads_family(code), hex(code))
+            self.assertFalse(nc_error.in_nc_range(code), hex(code))
+            self.assertTrue(e['symbol'] and e['label'] and e['meaning'], hex(code))
+            self.assertIsInstance(e['check'], list, hex(code))
+            self.assertTrue(e['check'], hex(code))
+        for lo, hi, _ in nc_error.ADS_FAMILIES:
+            self.assertLess(hi, 0x4000)
 
     def test_every_code_in_a_family_with_a_page(self):
         for code in nc_error.CODES:
@@ -163,7 +232,8 @@ class Table(unittest.TestCase):
 
     def test_all_text_is_ascii(self):
         # A legacy Windows console must print every answer unchanged.
-        for code in list(nc_error.CODES) + [0x4359, 0x8145, 0x4C00]:
+        for code in (list(nc_error.CODES) + list(nc_error.ADS_CODES)
+                     + [0x4359, 0x8145, 0x4C00, 0x0746, 0x3000]):
             nc_error.render(nc_error.lookup(hex(code))).encode('ascii')
 
 
@@ -185,14 +255,22 @@ class Cli(unittest.TestCase):
         self.assertEqual([r['code'] for r in many], ['0x4357', '0x4358'])
 
     def test_non_nc_code_exits_one(self):
-        self.assertEqual(self.run_cli('1798').returncode, 1)
+        self.assertEqual(self.run_cli('0x3000').returncode, 1)
+
+    def test_ads_code_exits_zero(self):
+        p = self.run_cli('1861')
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn('ADSERR_CLIENT_SYNCTIMEOUT', p.stdout)
+
+    def test_ambiguous_exits_two(self):
+        self.assertEqual(self.run_cli('18').returncode, 2)
 
     def test_bad_input_exits_two(self):
         self.assertEqual(self.run_cli('axis').returncode, 2)
 
     def test_list(self):
         p = self.run_cli('--list', '--json')
-        self.assertEqual(len(json.loads(p.stdout)), len(nc_error.CODES))
+        self.assertEqual(len(json.loads(p.stdout)), len(nc_error.CODES) + len(nc_error.ADS_CODES))
 
 
 if __name__ == '__main__':
