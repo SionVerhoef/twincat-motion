@@ -57,6 +57,7 @@ and safety functions (`boundaries.md`).
 **CODESYS SoftMotion (SM3) axes** are not TwinCAT NC, and no sibling skill covers them. Say
 so; the CiA 402 drive under such an axis is cia402-motion's.
 
-**Servo loop tuning** as a procedure is covered by no skill. twincat-scope diagnoses a tuning
-problem from a recording; this skill covers only the NC's own Kv on a velocity-interface axis
-(`axis-parameters.md`).
+**Drive-internal servo tuning** (current and velocity loops, filters, a CSP drive's position
+loop) is covered by no skill. twincat-scope diagnoses a tuning problem from a recording; this
+skill covers only the NC's own position loop (Kv, Ka) on a velocity-interface axis and names
+the CSP levers (`tuning.md`).

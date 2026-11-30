@@ -232,11 +232,17 @@ limits mean little until it is.
 
 ## Controller (velocity-interface drives)
 
-- **Kv** (position loop gain) is the main setting. Too low: large lag and soft response.
+- **Kv** (position loop gain) is the main setting. Too low: soft response, slow settling.
   Too high: overshoot and oscillation.
+- **Ka** (acceleration pre-control) removes the lag that follows the set acceleration. The
+  velocity pre-control weighting stays at 1.0.
 - Tn, Tv, Td, dead band and backlash compensation exist for special cases. Change them one
   at a time, with a recording before and after.
-- None of this applies on a CSP axis (first section).
+- None of this applies on a CSP axis (first section); there the levers are the drive's own
+  tuning and velocity feed-forward through 0x60B1.
+
+The step-by-step procedure (offset, Kv, reference velocity check, Ka), what to record at each
+step and how to read the lag, and the CSP levers: `tuning.md`.
 
 Tuning values come from the machine, not from this skill. Never present a number as "the
 right Kv"; give the method and let the commissioning engineer choose the value.
