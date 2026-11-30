@@ -107,7 +107,8 @@ torque first. Nothing here is a safety function.
   absolute axis is homing option 6, not these blocks.
 
 Not covered: coupling, step homing, touch-probe and
-drive-based homing. The wrapper is a starting point: add a method and an instance pair in the
+drive-based homing (worked through in `references/drive-homing.md`, with untested ST code that
+calls `FB_Axis`). The wrapper is a starting point: add a method and an instance pair in the
 same pattern.
 
 ## Using them

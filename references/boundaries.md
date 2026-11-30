@@ -62,7 +62,10 @@ axis level, NC error codes, homing in the NC, coupling, the `.xti` axis files.
 **One master per drive.** A drive linked to an NC axis is commanded by the NC through the
 controlword (0x6040). Never also drive it from PLC code that writes the controlword itself,
 such as cia402-motion's `FB_Cia402Axis`: the two overwrite each other. Choose one per drive:
-NC axis with `Tc2_MC2`, or PLC-direct CiA 402 with the axis unlinked from the NC.
+NC axis with `Tc2_MC2`, or PLC-direct CiA 402 with the axis unlinked from the NC. The one
+arrangement in between is drive-based homing (`drive-homing.md`): the drive's 0x6040 is linked
+to the PLC alone, which passes the NC's controlword through and writes its own only while the
+NC axis is disabled for the run. Still one writer.
 
 **If a sibling skill is not installed**, say which one would own the question, answer only the
 TwinCAT NC part, and say that the rest is generic. For device facts without ethercat-esi,
