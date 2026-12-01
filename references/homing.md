@@ -204,14 +204,20 @@ The NC side, which this skill owns:
   the drive needs a way for the PLC to take the drive for the run (mode, method and start
   bit, by mapped PDO or SDO) and hand it back to cyclic position mode afterwards. Plan that
   hand-over explicitly; two writers on one controlword is a classic fault.
-- **The actual position jumps** when the drive sets its new zero. Before the NC moves the axis
-  again, set position and actual position must agree: re-enable with the lag cleared
-  (`MC_SetPosition` or `MC_Home` with `MC_Direct` and `Options.ClearPositionLag`), or the
-  axis jumps or trips on position lag.
+- **The NC must be out of the loop while the drive moves.** An enabled NC axis holds its set
+  position while the actual one moves, and stops the run with a position-lag error (0x4550).
+- **The actual position jumps** when the drive sets its new zero, and the NC follows it: the
+  drive's zero is the reference. Before the NC moves the axis again, set position and actual
+  position must agree, or the axis jumps or trips on position lag. Don't then set an absolute
+  position (`MC_SetPosition` absolute, `MC_Home` with `MC_Direct`) unless you mean to replace
+  the drive's reference with wherever the axis stopped.
 - **Mark homed** in the NC or in your own flag, as in option 1; the drive's "homing attained"
   bit does not reach `ST_AxisStatus.Homed` by itself.
 - On a CSP drive the target position must equal the actual position when position mode
   resumes (cia402-motion).
+
+Worked example, with the links, the sequence, the `Tc2_MC2` calls, the pitfalls and ST code
+(a design, not yet run anywhere): `drive-homing.md`.
 
 ## 6. Absolute encoders
 
