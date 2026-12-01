@@ -4,6 +4,7 @@
     nc_error.py 0x4550                hex, as InfoSys and the XAE logger print it
     nc_error.py 16#4357 17744         IEC hex, or the decimal ErrorID a PLC watch shows
     nc_error.py 4358                  bare digits: four are read as hex, five as decimal
+    nc_error.py 0x0745 1861           an ADS return code, hex or decimal (10#18 forces decimal)
     nc_error.py 0x4550 --json         the same result for a program
     nc_error.py --list                every code this tool explains
 
@@ -11,6 +12,10 @@ A code is matched exactly. One that is not in the curated table gets its family,
 part of the family it falls in, and the InfoSys page for that family - never the
 meaning of a neighbouring code: 0x4357 and 0x4358 differ by one and mean opposite
 directions.
+
+The ErrorID of a Tc2_MC2 block is not always an NC code. Blocks that talk to the NC
+over ADS can report an ADS return code instead (0x0745, 0x0706, ...); those get the
+same treatment from a second, smaller table.
 
 The table is a deliberately small selection: the codes that decide whether an axis
 enables, moves, homes and stops. Code numbers are facts; every label and every piece
@@ -688,6 +693,185 @@ TEMPLATE_CODES = {
 TEMPLATE_FAMILY = 'twincat-motion template (not an NC code)'
 
 
+# --- ADS return codes ---------------------------------------------------------------
+#
+# A Tc2_MC2 block that reads or writes the NC over ADS (parameters, cam tables, some
+# commands), an ADSREAD / ADSWRITE of your own, or an HMI can fail before the NC ever
+# judges the request. The ErrorID is then an ADS return code, below 0x4000. Same rules
+# as the NC table: a small selection in our own words, exact matches only, and a
+# family answer for the rest. One InfoSys page holds the whole list.
+
+ADS_PAGE = 'https://infosys.beckhoff.com/content/1033/tc3_ads_intro/374277003.html'
+ADS_HRESULT = 0x98110000    # the same codes in HRESULT form, as some tools print them
+
+ADS_NOT_AXIS = ('On its own it says nothing about the axis: read MC_ReadStatus / '
+                'MC_ReadAxisError separately. MC_Reset does not clear a failed request; '
+                'fix the request or the target and trigger the block again.')
+
+ADS_FAMILIES = [
+    (0x0001, 0x00FF, {
+        'name': 'ADS global error (AMS transport)',
+        'action': 'The request did not reach a running service: routing, port or TwinCAT '
+                  'state. ' + ADS_NOT_AXIS,
+    }),
+    (0x0500, 0x05FF, {
+        'name': 'ADS router error',
+        'action': 'The AMS router of the sending system could not pass the message on: '
+                  'router not running, out of resources, or a port problem. ' + ADS_NOT_AXIS,
+    }),
+    (0x0700, 0x07FF, {
+        'name': 'ADS device / client error', 'action': ADS_NOT_AXIS,
+        'ranges': [(0x0700, 0x073F, 'device error: the target got the request and refused it'),
+                   (0x0740, 0x07FF, 'client error: raised on the calling side; the request '
+                                    'may never have reached the target')],
+    }),
+    (0x1000, 0x10FF, {
+        'name': 'TwinCAT real-time (RTime) error',
+        'action': 'The real-time system itself: start-up, task and core configuration, CPU '
+                  'virtualisation support. Not a motion problem; fix the system first.',
+    }),
+]
+
+# Same fields as CODES, plus 'symbol': the constant name, which is what ADS client
+# libraries and forum posts use.
+ADS_CODES = {
+    0x0006: {
+        'symbol': 'ERR_TARGETPORTNOTFOUND',
+        'label': 'Target port not found',
+        'meaning': 'The controller was reached, but no service is running on the AMS port '
+                   'the request was sent to. For motion that is usually the NC (port 500): '
+                   'TwinCAT is not in Run, or the configuration has no NC.',
+        'check': ['TwinCAT state on the target: Run, not Config.',
+                  'The port: 500 for the NC, 851 for the first TwinCAT 3 PLC runtime.',
+                  'From an HMI or tool: the AMS NetId is the controller that runs the NC.'],
+    },
+    0x0007: {
+        'symbol': 'ERR_TARGETMACHINENOTFOUND',
+        'label': 'Target machine not found',
+        'meaning': 'The AMS router has no route to the AMS NetId in the request.',
+        'check': ['The AMS NetId: a typo, or one copied from another controller.',
+                  'A route between the two systems, entered on both sides.',
+                  'PLC code on the same controller: an empty NetId means local.'],
+    },
+    0x0701: {
+        'symbol': 'ADSERR_DEVICE_SRVNOTSUPP',
+        'label': 'Service not supported',
+        'meaning': 'The service at that port does not offer this kind of request (read, '
+                   'write, read-write) for this index group and offset.',
+        'check': ['The port: a request meant for the NC (500) sent to a PLC runtime, or '
+                  'the reverse.',
+                  'Read against write: the target may offer one and not the other for '
+                  'this data (compare 0x0704).'],
+    },
+    0x0702: {
+        'symbol': 'ADSERR_DEVICE_INVALIDGRP',
+        'label': 'Index group unknown',
+        'meaning': 'The target does not know the index group. For the NC the group carries '
+                   'the object and its ID (0x4000 + axis ID for axis parameters, 0x4100 + '
+                   'ID for its state), so a wrong axis ID is the first suspect.',
+        'check': ['The axis ID inside the index group: the NC axis ID shown in XAE, not a '
+                  'PLC array index.',
+                  'A hand-written ADSREAD / ADSWRITE: the right base group for parameters, '
+                  'state or functions.',
+                  'The port: an NC index group sent to a PLC port is unknown there.'],
+    },
+    0x0703: {
+        'symbol': 'ADSERR_DEVICE_INVALIDOFFSET',
+        'label': 'Index offset unknown',
+        'meaning': 'The index group exists, but not the offset inside it. For an NC object '
+                   'the offset selects the parameter or the function.',
+        'check': ['The offset against the NC ADS specification for that group; axis, '
+                  'encoder, controller and drive each have their own.',
+                  'MC_ReadParameter / MC_WriteParameter: a ParameterNumber this axis type or '
+                  'TwinCAT version does not have.'],
+    },
+    0x0704: {
+        'symbol': 'ADSERR_DEVICE_INVALIDACCESS',
+        'label': 'Read or write not permitted',
+        'meaning': 'The target refused this kind of access to the data: it cannot be '
+                   'written (or read) this way, or not by this caller.',
+        'check': ['A write to a value that can only be read, such as a status or actual '
+                  'value.',
+                  'Remote access: the route and the credentials used to add it.'],
+    },
+    0x0705: {
+        'symbol': 'ADSERR_DEVICE_INVALIDSIZE',
+        'label': 'Data size wrong',
+        'meaning': 'The number of bytes sent or requested does not match what the target '
+                   'holds at that index group and offset.',
+        'check': ['The data type of the PLC variable against the type of the parameter '
+                  '(LREAL against REAL or DINT is the usual slip).',
+                  'ADSREAD / ADSWRITE: LEN taken from SIZEOF() of the variable, not typed '
+                  'in by hand.'],
+    },
+    0x0706: {
+        'symbol': 'ADSERR_DEVICE_INVALIDDATA',
+        'label': 'Data value rejected',
+        'meaning': 'Address and size were accepted; the value itself was not.',
+        'check': ['The value against the allowed range of that parameter.',
+                  'Enumerated or bit-coded parameters: a number that is not a defined value.',
+                  'If the axis also shows an error, look up that NC code too: it is more '
+                  'specific.'],
+    },
+    0x0707: {
+        'symbol': 'ADSERR_DEVICE_NOTREADY',
+        'label': 'Target not ready',
+        'meaning': 'The service exists but is not in a state to answer, typically because '
+                   'TwinCAT or the NC is not (yet) running.',
+        'check': ['TwinCAT state: Run.',
+                  'A request fired in the first cycles after start-up: wait for the system '
+                  'to be up, then trigger again.'],
+    },
+    0x0708: {
+        'symbol': 'ADSERR_DEVICE_BUSY',
+        'label': 'Target busy',
+        'meaning': 'The target is occupied and refused the request for now.',
+        'check': ['Many ADS requests at once from the PLC or an HMI: spread them out or '
+                  'retry after a pause.',
+                  'The same block instance re-triggered before Busy went FALSE.'],
+    },
+    0x0709: {
+        'symbol': 'ADSERR_DEVICE_INVALIDCONTEXT',
+        'label': 'Called from the wrong context',
+        'meaning': 'An ADS request came from a context that may not send it. In PLC code: '
+                   'one instance of an ADS-using block called from more than one task.',
+        'check': ['Each MC_ block instance, and each ADSREAD / ADSWRITE instance, is called '
+                  'from one task only, including through a reference or pointer.'],
+    },
+    0x0710: {
+        'symbol': 'ADSERR_DEVICE_SYMBOLNOTFOUND',
+        'label': 'Symbol not found',
+        'meaning': 'Access by name failed: the target has no variable with that name. Not '
+                   'an NC error; the request went to a PLC by symbol name (HMI, ADS client).',
+        'check': ['The full path including the POU or GVL prefix, for example '
+                  'MAIN.fbAxis1.',
+                  'The variable renamed or removed, or the new program not yet downloaded.',
+                  'The port: the PLC runtime (851 for the first in TwinCAT 3), not the NC.'],
+    },
+    0x0724: {
+        'symbol': 'ADSERR_DEVICE_LICENSENOTFOUND',
+        'label': 'Licence missing',
+        'meaning': 'The function needs a TwinCAT licence the target does not have.',
+        'check': ['Licences on the target: NC PTP (TF5000) and add-ons such as camming '
+                  '(TF5050).',
+                  'A trial licence that ran out.'],
+    },
+    0x0745: {
+        'symbol': 'ADSERR_CLIENT_SYNCTIMEOUT',
+        'label': 'Timeout, no answer',
+        'meaning': 'The caller gave up waiting for an answer. Raised on the calling side: '
+                   'the request may not have arrived, or may have been carried out with '
+                   'only the reply lost.',
+        'check': ['Remote target: route, network and firewall; can it be reached at all?',
+                  'TwinCAT on the target in Run; a heavily loaded real-time system '
+                  '(exceeded cycles) answers late.',
+                  'ADSREAD / ADSWRITE: the TMOUT input too short for the request.',
+                  'A write that timed out may still have taken effect: read back before '
+                  'sending it again.'],
+    },
+}
+
+
 # --- Parsing ------------------------------------------------------------------------
 
 def family_of(code):
@@ -702,11 +886,25 @@ def in_nc_range(code):
     return 0x4000 <= code <= 0x4FFF or 0x8100 <= code <= 0x81FF
 
 
+def ads_family(code):
+    """Return the ADS family for an ADS return code, or None."""
+    for lo, hi, fam in ADS_FAMILIES:
+        if lo <= code <= hi:
+            return fam
+    return None
+
+
+def in_ads_range(code):
+    return ads_family(code & 0xFFFF if code >> 16 == ADS_HRESULT >> 16 else code) is not None
+
+
 def parse(text):
     """Read a code as written by a person. Returns (value, how) or raises ValueError.
 
-    0x / 16# prefix: hex. Letters a-f: hex. Bare digits: read both ways and keep the one
-    that is an NC code; four digits land in hex, five in decimal, never both.
+    0x / 16# prefix: hex. 10# prefix: decimal. Letters a-f: hex. Bare digits: read both
+    ways and keep the one that is an NC code; four digits land in hex, five in decimal,
+    never both. Only if neither is an NC code, the same for ADS return codes: 0745 is
+    hex, 1861 decimal, and two digits such as 18 are refused as ambiguous.
     """
     s = text.strip().replace('_', '')
     low = s.lower()
@@ -714,17 +912,23 @@ def parse(text):
         return int(low[2:], 16), 'hex'
     if low.startswith('16#'):
         return int(low[3:], 16), 'hex'
+    if low.startswith('10#') and re.fullmatch(r'[0-9]+', low[3:]):
+        return int(low[3:], 10), 'decimal'
     if re.fullmatch(r'[0-9a-f]+', low) and re.search(r'[a-f]', low):
         return int(low, 16), 'hex'
     if not re.fullmatch(r'[0-9]+', low):
         raise ValueError('not a number: %r' % text)
     as_dec, as_hex = int(low, 10), int(low, 16)
-    hits = [(v, how) for v, how in ((as_hex, 'hex'), (as_dec, 'decimal')) if in_nc_range(v)]
-    if len(hits) == 1:
-        return hits[0]
-    if not hits:
+    if as_dec == as_hex:
         return as_dec, 'decimal'
-    raise ValueError('ambiguous: %r is an NC code read as hex and as decimal' % text)
+    for in_range, kind in ((in_nc_range, 'an NC code'), (in_ads_range, 'an ADS code')):
+        hits = [(v, how) for v, how in ((as_hex, 'hex'), (as_dec, 'decimal')) if in_range(v)]
+        if len(hits) == 1:
+            return hits[0]
+        if hits:
+            raise ValueError('ambiguous: %r is %s read as hex and as decimal; write 0x%s '
+                             'or 10#%s' % (text, kind, low, low))
+    return as_dec, 'decimal'
 
 
 # --- Lookup -------------------------------------------------------------------------
@@ -751,17 +955,26 @@ def lookup(text):
             result['note'] = ('In the range the templates use for their own codes, but not '
                               'one of them: check the cErr constants in your copy.')
         return result
+    if value >> 16 == ADS_HRESULT >> 16 and ads_family(value & 0xFFFF):
+        result['hresult'] = '0x%08X' % value
+        value = value & 0xFFFF
+        result.update({'code': '0x%04X' % value, 'decimal': value,
+                       'read_as': how + ', ADS HRESULT form'})
+    fam = ads_family(value)
+    if fam is not None:
+        return lookup_ads(result, value, fam)
     key, fam = family_of(value)
     if fam is None:
         result['known'] = False
         if key is not None:
             result['family'] = 'unassigned NC range'
             result['note'] = 'No NC error family uses this range. Check the number.'
+            result['link'] = INDEX
         else:
-            result['note'] = ('Not a TwinCAT NC error code (those are 0x4000-0x4FFF, and '
-                              '0x81xx for MC3). Values below 0x4000 are usually ADS return '
-                              'codes: look them up under "ADS Return Codes" in InfoSys.')
-        result['link'] = INDEX
+            result['note'] = ('Neither a TwinCAT NC error code (0x4000-0x4FFF, and 0x81xx '
+                              'for MC3) nor in a range of ADS return codes. Check the '
+                              'number.')
+            result['link'] = ADS_PAGE
         return result
 
     result['family'] = fam['name']
@@ -783,6 +996,25 @@ def lookup(text):
     return result
 
 
+def lookup_ads(result, value, fam):
+    """Fill in an ADS return code, with the same fields and fallback as an NC code."""
+    result['family'] = fam['name']
+    result['action'] = fam['action']
+    result['link'] = ADS_PAGE
+    for lo, hi, kind in fam.get('ranges', []):
+        if lo <= value <= hi:
+            result['kind'] = kind
+    entry = ADS_CODES.get(value)
+    if entry:
+        result['known'] = True
+        result.update({k: entry[k] for k in ('symbol', 'label', 'meaning', 'check')})
+    else:
+        result['known'] = False
+        result['note'] = ('ADS return code, not in the curated table. Do not infer the '
+                          'meaning from a nearby code; read it on the ADS page below.')
+    return result
+
+
 def render(r):
     lines = ['%s (decimal %d, read as %s)' % (r['code'], r['decimal'], r['read_as'])]
     if 'family' in r:
@@ -791,6 +1023,8 @@ def render(r):
         lines.append('  kind   : ' + r['kind'])
     if r.get('label'):
         lines.append('  error  : ' + r['label'])
+        if r.get('symbol'):
+            lines.append('  symbol : ' + r['symbol'])
         lines.append('  meaning: ' + r['meaning'])
         lines.append('  check  :')
         lines.extend('    - ' + c for c in r['check'])
@@ -806,8 +1040,11 @@ def render(r):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(
-        description='Explain a TwinCAT NC (Tc2_MC2) error code.',
-        epilog='Bare digits: four are read as hex (4550), five as decimal (17744).')
+        description='Explain a TwinCAT NC (Tc2_MC2) error code, or an ADS return code '
+                    'that an MC_ block reports.',
+        epilog='Bare digits: four are read as hex (4550, 0745), five as decimal (17744); '
+               'outside the NC range, whichever reading is an ADS code (1861). 10#18 '
+               'forces decimal.')
     ap.add_argument('codes', nargs='*', help='error codes: 0x4550, 16#4550, 4550 or 17744')
     ap.add_argument('--json', action='store_true', help='machine-readable output')
     ap.add_argument('--list', action='store_true', help='list the curated codes')
@@ -816,6 +1053,8 @@ def main(argv=None):
     if args.list:
         rows = [{'code': '0x%04X' % c, 'family': family_of(c)[1]['name'],
                  'label': CODES[c]['label']} for c in sorted(CODES)]
+        rows += [{'code': '0x%04X' % c, 'family': ads_family(c)['name'],
+                  'label': ADS_CODES[c]['label']} for c in sorted(ADS_CODES)]
         if args.json:
             print(json.dumps(rows, indent=2))
         else:

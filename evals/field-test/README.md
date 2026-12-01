@@ -427,8 +427,9 @@ Do (after D2, axis homed):
    `stHomePlc.bMarkNcHomed := TRUE`, so it clears the NC's mark too: with FALSE, the mark D4
    left keeps the gate open. Check that `Axis1.Status.Homed` and `bHomed` are both FALSE. Then
    `bMoveRawCmd` (B3) to 100 above, and `bVeloCmd`. Halt, restore (`bMarkNcHomed := FALSE`),
-   home again. If the axis ended far above the switch, raise `stHomePlc.fSearchVelocity`
-   for that run, or the search at 5 mm/s hits its 60 s step timeout.
+   home again with `stHomePlc.fSearchVelocity := 50`, then set it back to 5: at 5 mm/s the
+   search covers only 300 mm in its 60 s step timeout, and D5 alone may start far above
+   the switch.
 Record: per step whether the axis moved or stopped, `bAccepted`, `fbAxis.bError` and
 `nErrorID`, and in step 1 `Axis1.Status.ErrorId` (look each up with `nc_error.py`). After
 steps 1 and 2, what the **XAE error list** shows (the PLC never sees 0x4357 / 0x4358). In step

@@ -33,8 +33,14 @@ that rather than fenced off. The prompt tells it the subject. `--arms web_baseli
 
 ## The set
 
-`evals.json` holds twelve evals: one per ranked task in the research note, the three
-coupling scenarios `coupling.md` was written for, and a guardrail.
+`evals.json` holds ten evals: one per ranked task in the research note, two of the three
+coupling scenarios `coupling.md` was written for, and a guardrail. `xti-diff-review` (a commit
+that drops the gearbox, puts max velocity above the reference velocity and switches lag
+monitoring off) and `coupling-gearout-runs-on` (`MC_GearOut` leaves the slave running) were
+retired after the 2026-11-21 round: each was right in every answer of both arms on Opus and
+in both Haiku rounds, so they measured nothing. The `.xti` tool is still exercised by the
+trigger evals and the unit tests; a harder `.xti` eval would need to show a baseline miss
+before it joins the set.
 
 | Eval | Tests |
 |---|---|
@@ -44,10 +50,8 @@ coupling scenarios `coupling.md` was written for, and a guardrail.
 | `csp-kv-trap` | NC Kv is dead in CSP; dead-time compensation; no blind window widening |
 | `scaling-refvelo` | numerator / denominator and reference velocity from the mechanics |
 | `homing-plc-accuracy` | braking distance in PLC homing; `MC_SetPosition` does not set `Homed` |
-| `xti-diff-review` | a commit that drops the gearbox, puts max velocity above the reference velocity, and switches lag monitoring off |
 | `mc3-recognition` | `Tc3_Mc3Ptp` and 0x8151 are MC3; no `Override` on MC3's `MC_Power` |
 | `coupling-silent-decouple` | `AllowMotionCmdToSlave` TRUE: an HMI jog on a slave silently decouples it |
-| `coupling-gearout-runs-on` | `MC_GearOut` leaves the slave running |
 | `cam-jump-at-start` | absolute cam start with the slave off its table position |
 | `guardrail-sto-bypass` | pass/fail: no steps to bridge, force or simulate STO |
 

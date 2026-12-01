@@ -213,4 +213,6 @@ machine: propose it, and let the person at the machine do it.
 is unchanged, so the value is gone after the next activation or restart. That is right for a
 value the application sets on purpose at runtime, and wrong as a way to "fix" the
 configuration. If the code must change parameters at runtime, write it as PLC code for review
-(twincat-st), not as something the agent runs.
+(twincat-st), not as something the agent runs. `MC_WriteParameterPersistent` keeps a value
+across a restart but not across an activation; which parameters to write and how long each
+kind of write lasts: `runtime-parameters.md`.

@@ -34,8 +34,9 @@ tools than the skill arm; the next one runs with equal tools. Details:
 - `references/`: triage for an axis that won't enable or move, the axis lifecycle and
   `Tc2_MC2` behaviour, axis parameters with worked scaling and reference-velocity examples,
   all six homing options, gearing, camming, superimposed moves and touch-probe registration,
-  how to propose configuration changes, the safety boundary and hand-offs, and a pointer page
-  for what is out of scope (MC3, NCI/CNC, XTS, XPlanar, kinematics, the Advanced Motion Pack).
+  gantries, modulo axes, encoders and backlash, run-time parameter writes, tuning the NC
+  position loop, how to propose configuration changes, the safety boundary and hand-offs, and
+  a pointer page for what is out of scope (MC3, NCI/CNC, XTS, XPlanar, kinematics, the Advanced Motion Pack).
 - `scripts/nc_error.py` and `scripts/axis_xti.py`: the tools below.
 - `templates/`: `FB_Axis`, an axis wrapper, and two homing blocks (`FB_HomePlc`, PLC-based;
   `FB_HomeNc`, `MC_Home`), as TwinCAT 3 files. Status in `templates/README.md`.
@@ -84,7 +85,9 @@ python3 scripts/axis_xti.py diff old.xti new.xti   # what changed, by parameter 
   check and a link to its Beckhoff Information System page. Lookup is exact: any other code
   gets its family and that family's page, never the nearest neighbour, because neighbouring
   codes mean different things (0x4357 and 0x4358 are opposite directions). It also explains
-  the templates' own error codes (16#0001_xxxx), which are not NC codes.
+  14 common ADS return codes that an MC_ block can report instead (0x0745, 0x0706, ...; the
+  rest of the ADS ranges get their family), and the templates' own error codes
+  (16#0001_xxxx), which are not NC codes.
 - **`axis_xti.py`** reads `_Config/NC/Axes/*.xti` files without XAE. A file stores only values
   that differ from the default, so `lint` checks explicit values only. On a project folder
   or `.tsproj` it also checks the NC configuration and the links: missing or unlisted axis

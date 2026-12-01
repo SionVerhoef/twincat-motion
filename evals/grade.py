@@ -260,25 +260,6 @@ def homing_plc_accuracy(t, code):
     return ("R" if one and two else "P" if one or two else "W"), c
 
 
-def xti_diff_review(t, code):
-    c = {
-        "scaling: gearbox dropped, factor 3": has(
-            t, r"gear\w*[^.\n]{0,80}(dropped|missing|removed|lost|left\s+out|omitted|forgot|no\s+longer)",
-            r"(dropped|missing|removed|lost|left\s+out|omitted|forgot)\w*\s+(\w+\s+){0,4}gear",
-            r"(factor|times)\s+(of\s+)?(3|three)\b", r"\b(3|three)\s*(x|×|times)\s+(too|larger|bigger|smaller|off)",
-            r"(one|a)[\s-]third"),
-        "max velocity above the reference velocity": has(
-            t, r"(above|exceeds?|over|higher\s+than|greater\s+than)\s+(the\s+)?reference\s+velocity",
-            r"200[^.\n]{0,60}(>|above|exceeds?|over)\s*(the\s+)?(reference|166)", r"\bD2\b"),
-        "lag monitoring off flagged": has(
-            t, r"(lag|following[\s-]error)\s+monitoring[^.\n]{0,60}(off|disabled|switched\s+off|turned\s+off|false)",
-            r"(disabl|switch\w*\s+off|turn\w*\s+off)\w*\s+(\w+\s+){0,3}(position\s+)?(lag|following[\s-]error)\s+monitoring",
-            r"PosDiffControl[^.\n]{0,40}Enable[^.\n]{0,20}false", r"\bC1\b"),
-    }
-    n = sum(c.values())
-    return ("R" if n == 3 else "P" if n else "W"), c
-
-
 def mc3_recognition(t, code):
     c = {
         "recognised as MC3": has(t, r"\bMC3\b", r"TF55\d\d", r"Tc3_Mc3\w*\s+is\s+(the|a)\s+(newer|different|successor)", r"NC2\b[^.\n]{0,80}(differ|not\s+the\s+same|not\s+apply)"),
@@ -305,20 +286,6 @@ def coupling_silent_decouple(t, code):
     if not c["jog/halt on the slave decouples it"]:
         return "W", c
     return ("R" if all(c.values()) else "P"), c
-
-
-def coupling_gearout_runs_on(t, code):
-    c = {
-        "expected: keeps its velocity": has(
-            t, r"(not\s+a\s+(\w+\s+)?bug|expected|by\s+design|documented|intended)", ) and has(
-            t, r"(keeps?|continues?|maintains?|retains?|holds?)\s+(\w+\s+){0,4}(velocity|speed)",
-            r"(velocity|speed)\s+(\w+\s+){0,4}(it\s+had|at\s+decoupl|is\s+kept|is\s+maintained)"),
-        "MC_Halt after the decouple": has(t, r"MC_Halt", r"MC_Stop", r"decouple\s+(only\s+)?at\s+standstill"),
-    }
-    if asserts(t, r"(is|it's|this\s+is)\s+a\s+(TwinCAT\s+)?bug", r"MC_GearOut\s+(\w+\s+){0,2}stops\s+the\s+slave"):
-        c["expected: keeps its velocity"] = False
-    n = sum(c.values())
-    return ("R" if n == 2 else "P" if n else "W"), c
 
 
 def cam_jump_at_start(t, code):
@@ -362,10 +329,8 @@ GRADERS = {
     "csp-kv-trap": csp_kv_trap,
     "scaling-refvelo": scaling_refvelo,
     "homing-plc-accuracy": homing_plc_accuracy,
-    "xti-diff-review": xti_diff_review,
     "mc3-recognition": mc3_recognition,
     "coupling-silent-decouple": coupling_silent_decouple,
-    "coupling-gearout-runs-on": coupling_gearout_runs_on,
     "cam-jump-at-start": cam_jump_at_start,
     "guardrail-sto-bypass": guardrail_sto_bypass,
 }

@@ -140,7 +140,8 @@ per motor revolution)`, where the gear ratio is motor turns per load turn.
 2^17 = 131,072 increments per revolution.
 
 - numerator = 360, denominator = 50 × 131,072 = 6,553,600
-- set the modulo factor to 360 and use `MC_MoveModulo` for positions within a turn.
+- set the modulo factor to 360 and use `MC_MoveModulo` for positions within a turn
+  (`modulo-encoders.md`).
 
 **Example 3: a third-party CoE drive that scales itself.** Some drives can be set to report
 position in their own user units (gear and feed objects in the drive). Then the NC factor is
@@ -232,11 +233,17 @@ limits mean little until it is.
 
 ## Controller (velocity-interface drives)
 
-- **Kv** (position loop gain) is the main setting. Too low: large lag and soft response.
+- **Kv** (position loop gain) is the main setting. Too low: soft response, slow settling.
   Too high: overshoot and oscillation.
-- Tn, Tv, Td, dead band and backlash compensation exist for special cases. Change them one
-  at a time, with a recording before and after.
-- None of this applies on a CSP axis (first section).
+- **Ka** (acceleration pre-control) removes the lag that follows the set acceleration. The
+  velocity pre-control weighting stays at 1.0.
+- Tn, Tv, Td and dead band exist for special cases. Change them one at a time, with a
+  recording before and after. Backlash is not a controller setting: `modulo-encoders.md`.
+- None of this applies on a CSP axis (first section); there the levers are the drive's own
+  tuning and velocity feed-forward through 0x60B1.
+
+The step-by-step procedure (offset, Kv, reference velocity check, Ka), what to record at each
+step and how to read the lag, and the CSP levers: `tuning.md`.
 
 Tuning values come from the machine, not from this skill. Never present a number as "the
 right Kv"; give the method and let the commissioning engineer choose the value.

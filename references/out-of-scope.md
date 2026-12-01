@@ -43,7 +43,9 @@ buffer modes; buffered PTP moves on separate axes are not a path.
 tracks, collision avoidance and motion. Single-axis PTP advice on a mover is wrong.
 
 **Kinematics and the Advanced Motion Pack.** Separately licensed products with their own
-configuration and blocks.
+configuration and blocks. A gantry built as two NC axes coupled 1:1 with `MC_GearIn` is in
+scope (`gantry.md`); a Cartesian portal run through a kinematic transformation, and CNC
+gantry axes (TF5200), are not.
 
 **`Tc3_DriveMotionControl`.** Uses block names such as `MC_Home` and `MC_HomingMode` with a
 different meaning: its homing enum has values that `Tc2_MC2` does not (for example a block
@@ -57,6 +59,7 @@ and safety functions (`boundaries.md`).
 **CODESYS SoftMotion (SM3) axes** are not TwinCAT NC, and no sibling skill covers them. Say
 so; the CiA 402 drive under such an axis is cia402-motion's.
 
-**Servo loop tuning** as a procedure is covered by no skill. twincat-scope diagnoses a tuning
-problem from a recording; this skill covers only the NC's own Kv on a velocity-interface axis
-(`axis-parameters.md`).
+**Drive-internal servo tuning** (current and velocity loops, filters, a CSP drive's position
+loop) is covered by no skill. twincat-scope diagnoses a tuning problem from a recording; this
+skill covers only the NC's own position loop (Kv, Ka) on a velocity-interface axis and names
+the CSP levers (`tuning.md`).
